@@ -26,11 +26,20 @@ public:
   // the diagonal rows or columns which are affected by the currently found out
   // indices of cells. Puts these back to the heap.
   int SolveAndUpdate(Line* workline, SolverSpeed algo);
-  
+
+  // for python module interface  
+  std::string input_text_;
+  std::string get_input_text() const;
+  std::vector<std::vector<int>> get_table();
+  std::vector<std::vector<int>> get_row_clues();
+  std::vector<std::vector<int>> get_col_clues();
+  void output();
+
 private:
   // We keep the main table object as a member
   Table table_;
 };
+
 
 //Check if a file exists at the given path
 bool FileExists(const std::string& filename) noexcept;

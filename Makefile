@@ -4,10 +4,11 @@ CXX = g++
 # --- Configuration ---
 # Compiler flags: -O3 for optimization, -fopenmp for OpenMP support.
 # We also add any compiler flags needed by libpng.
-CXXFLAGS   = -O3 -fopenmp $(shell libpng-config --cflags)
+CXXFLAGS   = -O3 -fopenmp  $(shell libpng-config --cflags) -fPIC
+CXXFLAGS   += $(shell python3-config --includes)
 
 # Linker flags and libraries
-LDFLAGS    = -fopenmp 
+LDFLAGS    = -fopenmp -shared
 LDLIBS     = $(shell libpng-config --ldflags --libs)
 
 # --- Project Files ---
@@ -38,6 +39,9 @@ $(TARGET): $(OBJS)
 table.o: table.cc
 	$(CXX) $(CXXFLAGS) -w -fpermissive -c -o $@ $<
 
+solver.so: solver.cc
+	$(CXX) $(LDFLAGS) -o solver.so $(OBJS) $(LDLIBS)
+
 # --- Housekeeping ---
 
 # Rule to clean up generated files.
@@ -45,3 +49,4 @@ table.o: table.cc
 .PHONY: clean
 clean:
 	rm -f $(OBJS) $(TARGET)
+	rm solver.so

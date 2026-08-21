@@ -75,6 +75,11 @@ public:
   ~Table();
   // Initialize the table with filename 
   bool Init(std::string filename);
+  
+  // hrm
+  int get_height() const { return height_; }
+  int get_width() const { return width_; }
+  
   // Basic output 
   void PrintCols();
   void PrintRows();

@@ -7,10 +7,22 @@
 #include <sstream>
 #include <algorithm>
 
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+namespace py = pybind11;
+
 Solver::Solver (std::string filename) {
   assert(FileExists(filename));
+  
+  // store input text
+std::ifstream f(filename);
+std::stringstream buffer;
+buffer << f.rdbuf();
+input_text_ = buffer.str();
+  
   // Initialize the table, read the data from the textfile
   bool init_ok = table_.Init(filename);
+  
   if (init_ok) {
     SolverSpeed current_algo;
     for ( int i = 0; i < 3; i++) {
@@ -23,16 +35,51 @@ Solver::Solver (std::string filename) {
         break;
       }
     }
-    // Print the solution to the console
-    table_.PrintTable();
-    // Print the solution to the file
-    table_.PrintTableToFile();
-    // Write the png
-    table_.WriteToPng();
+
   }
   else {
     std::cout << "Unable to initialize table.\n";
   }
+}
+
+std::string Solver::get_input_text() const {
+    return input_text_;
+}
+
+std::vector<std::vector<int>> Solver::get_table() {
+    std::vector<std::vector<int>> out;
+
+    for (int r = 0; r < table_.get_height(); ++r) {
+        Line* row = table_.get_row(r);
+        const LineState& state = row->get_state();
+        out.emplace_back(state.begin(), state.end());
+    }
+
+    return out;
+}
+
+void Solver::output() {
+  table_.PrintTable();
+  table_.PrintTableToFile();
+  table_.WriteToPng();
+}
+
+std::vector<std::vector<int>> Solver::get_row_clues() {
+    std::vector<std::vector<int>> out;
+
+    for (int i = 0; i < table_.get_height(); ++i)
+        out.push_back(table_.get_row(i)->get_clues());
+
+    return out;
+}
+
+std::vector<std::vector<int>> Solver::get_col_clues() {
+    std::vector<std::vector<int>> out;
+
+    for (int i = 0; i < table_.get_width(); ++i)
+        out.push_back(table_.get_col(i)->get_clues());
+
+    return out;
 }
 
 bool FileExists(const std::string& filename) noexcept
@@ -140,6 +187,21 @@ int Solver::SolveAndUpdate (Line* workline, SolverSpeed algorithm) {
   return result.size();
 }
 
+// hrm.
+PYBIND11_MODULE(solver, m) {
+    py::class_<Solver>(m, "Solver")
+        .def(py::init<std::string>())
+        .def("get_table", &Solver::get_table)
+        .def("output", &Solver::output)
+        .def("get_row_clues", &Solver::get_row_clues)
+        .def("get_col_clues", &Solver::get_col_clues);
+        
+    m.def("file_exists", &FileExists);
+    
+    py::class_<Table>(m, "Table")
+    /* expose desired Table methods here */;
+}
+
 int main(int argc, char* argv[])
 {
   std::cout << "Nonogram solver 1.0-rc\n";
@@ -156,7 +218,8 @@ int main(int argc, char* argv[])
   }
   try
   {
-    const Solver solver(argv[1]);
+    Solver solver(argv[1]);
+    solver.output();
   }
   catch (std::exception& e)
   {
